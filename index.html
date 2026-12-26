@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Conquistadores</title>
+<title>Conquistadores</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#10202e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#10202e;color:#eee;font:16px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
@@ -36,9 +36,9 @@ svg{width:100%;height:100%;display:block}
 .die.spin{animation:sp .25s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
 </style></head><body>
-<header><b id="who">Conquistadores 1.1</b><span id="clock"></span>
+<header><b id="who">Conquistadores 1.2</b><span id="clock"></span>
 <button id="bObj">🎯 Objetivo</button><button id="bCards">🃏 Cartas</button>
-<button id="bFast">⏩</button><button id="bSound">🔊</button><button id="bMenu">☰</button></header>
+<button id="bFast">⏩</button><button id="bSound">🔊</button><button id="bInst" class="p" hidden>Instalar</button><button id="bMenu">☰</button></header>
 <div id="wrap"><svg id="map"></svg></div>
 <div id="bar"><span id="msg"></span><span id="acts" class="row"></span><div id="log"></div></div>
 <div id="toast" hidden></div>
@@ -237,7 +237,7 @@ $("bMenu").onclick=()=>modal("<h3>Menu</h3><p>A partida é salva sozinha neste a
 /* ---------- abertura ---------- */
 function setup(){
  const saved=load();
- modal(`<h2>Conquistadores <small>1.1</small></h2><p>De 3 a 6 jogadores, até 4 bots.</p><div id="seats"></div>
+ modal(`<h2>Conquistadores <small>1.2</small></h2><p>De 3 a 6 jogadores, até 4 bots.</p><div id="seats"></div>
  <div class="row">Tempo por jogada <select id="tm"><option value="0">sem limite</option><option value="120">2 min</option><option value="180">3 min</option></select></div><p id="err" style="color:#ffb4a9"></p>`,
  [["📱 Jogar com celulares",openLobby,1],["Jogar só no tablet",()=>{const c=[...document.querySelectorAll(".seat")].map((s,i)=>{const t=s.querySelector("select.tp").value,col=+s.querySelector("select.cl").value;
    return t=="x"?null:{bot:t=="b",col,name:t=="b"?"Bot "+COL[col][0]:s.querySelector("input").value.trim().replace(/[<>&]/g,"")||"Jogador "+(i+1)}}).filter(Boolean);
@@ -367,6 +367,9 @@ function myCards(){const c=view.me.cards,pick=new Set();
   [["Trocar",()=>{const ids=[...pick];if(view.me.canTrade&&validSet(ids.map(i=>c[i]))){send({k:"trade",c:ids});close0()}},1],["Fechar",close0]]);
  c.forEach((x,i)=>{const d=document.createElement("div");d.className="card";d.textContent=["⚔️","🐎","⛵","★"][x.s]+" "+(x.t<0?"Coringa":NAMES[x.t]);d.onclick=()=>{d.classList.toggle("on")?pick.add(i):pick.delete(i)};$("cl").appendChild(d)});
  if(!c.length)$("cl").textContent="Nenhuma carta ainda."}
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+let inst=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();inst=e;$("bInst").hidden=!!PHONE});
+$("bInst").onclick=()=>{if(inst)inst.prompt();inst=null;$("bInst").hidden=true};
 if(PHONE){
  $("bObj").onclick=()=>view&&modal0(`<h3>Teu objetivo</h3><p>${view.me.obj}</p>`,[["Esconder",close0,1]]);
  $("bCards").onclick=()=>view&&myCards();
