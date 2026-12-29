@@ -6,7 +6,7 @@
 :root{--bg:#10202e;--bar:#0b1721;--box:#162a3b;--btn:#2b4358;--tx:#eee;--soft:#9fc3dd;--fs:16px}
 body.claro{--bg:#cfe4f2;--bar:#f4efe3;--box:#fffaf0;--btn:#dccfb4;--tx:#1b2a38;--soft:#3d647f}
 body[data-letra=p]{--fs:14px}body[data-letra=g]{--fs:20px}
-body[data-letra=g] .f text.n{font-size:15px}body[data-letra=p] .f text.n{font-size:11px}
+body[data-letra=g]{--fn:15px}body[data-letra=p]{--fn:11px}
 #map>text{fill:var(--tx)}
 #home{position:fixed;inset:0;z-index:4;background:radial-gradient(circle at 50% 30%,#1d4e6f,#08131d);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;color:#fff}
 .art{position:fixed;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
@@ -35,7 +35,7 @@ svg{width:100%;height:100%;display:block}
 .sea{stroke:var(--soft);stroke-width:2;stroke-dasharray:6 6;fill:none}
 .f{pointer-events:none}
 .f text{text-anchor:middle;font-weight:800;font-size:17px}
-.f text.n{font-size:12px;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
+.f text.n{font-size:var(--fn,12px);fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
 #bar{padding:8px 10px;background:var(--bar);display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:58px}
 #msg{flex:1;min-width:200px}
 #log{font-size:13px;color:var(--soft);width:100%}
@@ -77,12 +77,31 @@ body.claro .box{color:#2b2414}
 details{border-bottom:1px solid #8a7440;padding:8px 0}summary{font-weight:700;cursor:pointer}details p{padding-top:6px;line-height:1.4}
 #help{background:#e6d6ac;color:#2b2414;font-size:14px;padding:6px 10px;border-top:2px solid #8a7440;max-height:22vh;overflow:auto}
 #flash{position:fixed;left:12px;right:12px;top:70px;z-index:10;background:#8c2f1b;color:#fff5d8;border:2px solid #f0e6c8;border-radius:6px;padding:12px;text-align:center;font-weight:700}
+#bCenter{position:absolute;right:8px;bottom:8px;z-index:2;width:48px;height:48px;padding:0;border-radius:50%;background:#1c2316dd}
+.badge{pointer-events:none;filter:drop-shadow(0 3px 2px #0009)}.badge circle{stroke:#f0e6c8;stroke-width:3}
+.sight{pointer-events:none;fill:none;stroke:#e1180f;stroke-width:4}
+.flying{pointer-events:none}.flying path{stroke:#fff5d8;stroke-width:1.5}
+.smoke{fill:#444;opacity:.85;animation:sm 1.4s forwards}@keyframes sm{to{opacity:0}}
+#score{display:flex;gap:6px;padding:4px 8px;background:var(--bar);overflow-x:auto}
+.chip{flex:1;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;border:3px solid;border-radius:6px;padding:3px 8px;font-size:14px;white-space:nowrap}
+.chip b{width:100%;text-align:center}.chip.on{background:#d98e0455;box-shadow:0 0 0 2px #ffe600}.chip.out{opacity:.35;text-decoration:line-through}
+#hangar{display:flex;gap:2px;align-items:center;padding:3px 8px;background:var(--bar);font-size:13px}
+#hangar span{margin-right:4px}#hangar svg{flex:1;max-width:26px;height:24px;fill:none;stroke:#8a7440;stroke-width:1.2}
+#hangar svg.lit{fill:#ffd24a;stroke:#fff5d8}#hangar svg.used{fill:#6d6a55}
+#hangar button{margin-left:auto;min-height:32px;padding:2px 10px}
+body.loop #legend{display:none}
+#leg{position:absolute;left:4px;top:4px;right:4px;z-index:1;display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 1px 2px #000}
+.news{padding-left:18px;line-height:1.5}.lost{background:#8c2f1b;color:#fff5d8;border-radius:6px;padding:8px 10px}.lost h3{color:#fff5d8}
+body.loop #bFast{display:none}
+body.loop header{padding:4px 8px}body.loop header button,body.loop #acts button{min-height:38px;padding:4px 10px}
+body.loop #leg{font-size:11px}body.loop #leg .leg{font-size:11px}
+body.loop #bar{padding:6px 8px;min-height:0;gap:4px}
 </style></head><body>
 <header><b id="who">Conquistadores</b><span id="clock"></span>
 <button id="bObj">🎯 Objetivo</button><button id="bCards">🃏 Cartas</button>
-<button id="bFast">⏩</button><button id="bSound">🔊</button><button id="bInst" class="p" hidden>Instalar</button><button id="bMenu">☰</button></header>
-<div id="wrap"><svg id="map"></svg></div>
-<div id="help" hidden></div>
+<button id="bFast">⏩</button><button id="bSound">🔊</button><button id="bInst" class="p" hidden>Instalar</button><button id="bMenu">☰</button></header><div id="score" hidden></div>
+<div id="wrap"><button id="bCenter" title="Centralizar">🎯</button><div id="leg" hidden></div><svg id="map"></svg></div>
+<div id="hangar" hidden></div><div id="help" hidden></div>
 <div id="bar"><span id="msg"></span><span id="acts" class="row"></span><div id="log"></div></div>
 <div id="home"></div>
 <div id="toast" hidden></div><div id="flash" hidden></div>
@@ -121,25 +140,48 @@ const TG=[],FG=[];
  const C=ID.map(k=>MAP.C[k]),sea=el("g",{});
  SEA.split(" ").forEach(p=>{const[a,b]=p.split("-").map(ix);el("line",{x1:C[a][0],y1:C[a][1],x2:C[b][0],y2:C[b][1],class:"sea"},sea)});
  const al=C[ix("alasca")],ex=C[ix("extremo")];
- el("line",{x1:al[0],y1:al[1],x2:-50,y2:al[1],class:"sea"},sea);el("line",{x1:ex[0],y1:ex[1],x2:1820,y2:ex[1],class:"sea"},sea);
+ el("line",{x1:al[0],y1:al[1],x2:-50,y2:al[1],class:"sea stub"},sea);el("line",{x1:ex[0],y1:ex[1],x2:1820,y2:ex[1],class:"sea stub"},sea);el("line",{x1:ex[0],y1:ex[1],x2:al[0]+1800,y2:al[1],class:"sea joined"},sea);
  ID.forEach((k,i)=>{const g=el("g",{class:"t"});el("path",{d:MAP.P[k],class:"b"},g);el("path",{d:MAP.P[k],fill:CONT[contOf[i]][1]},g);g.onclick=()=>{if(!moved)tap(i)};TG[i]=g});
  ID.forEach((k,i)=>{const[x,y]=C[i],g=el("g",{class:"f"});const c=el("circle",{cx:x,cy:y,r:17,stroke:"#fff","stroke-width":2.5},g);
   const t=el("text",{x:x,y:y+6},g),s=el("text",{x:x,y:y-21,class:"n"},g),n=el("text",{x:x,y:y+31,class:"n"},g);n.textContent=NAMES[i];FG[i]={c,t,s}});
- CONT.forEach((c,i)=>{const y=600+i*30;el("rect",{x:-30,y:y,width:22,height:22,rx:4,fill:c[1]});const t=el("text",{x:2,y:y+17,fill:"#fff","font-size":19});t.textContent=c[0]+" +"+c[2]});
+ const lg=el("g",{id:"legend"});CONT.forEach((c,i)=>{const y=600+i*30;el("rect",{x:-30,y:y,width:22,height:22,rx:4,fill:c[1]},lg);const t=el("text",{x:2,y:y+17,fill:"#fff","font-size":19},lg);t.textContent=c[0]+" +"+c[2]});
  setVB();
 })();
-/* zoom e arrasto */
-const pts=new Map();let moved=false,dist=0,start=null;
+/* ---------- camera ---------- */
+const PER=1800,world=el("g",{id:"world"});
+[...svg.children].forEach(c=>{if(c!==world&&c.id!="legend")world.appendChild(c)});svg.insertBefore(world,$("legend"));
 const wrap=$("wrap");
-wrap.addEventListener("pointerdown",e=>{if(!pts.size){moved=false;start=[e.clientX,e.clientY]}pts.set(e.pointerId,[e.clientX,e.clientY]);dist=0});
+world.querySelector(".joined").style.display="none";
+let LOOP=false,cam={x:885,y:465,h:930,z:1},box0=null;
+function bounds(){if(box0)return box0;let a=1e9,b=-1e9;TG.forEach(g=>{const r=g.getBBox();a=Math.min(a,r.y);b=Math.max(b,r.y+r.height)});if(b<=a)return{top:0,h:930};return box0={top:a-12,h:b-a+40}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function camApply(){const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;const A=r.width/r.height,B=bounds();let w,h;
+ if(LOOP){const max=Math.min(B.h,PER/A);h=cam.h=clamp(cam.h,Math.min(240,max),max);w=h*A;
+  cam.y=clamp(cam.y,B.top+h/2,B.top+B.h-h/2);cam.x=(cam.x%PER+PER)%PER}
+ else{const W0=Math.max(1870,B.h*A),H0=W0/A;cam.z=clamp(cam.z,1,4);w=W0/cam.z;h=H0/cam.z;
+  cam.x=clamp(cam.x,885-W0/2+w/2,885+W0/2-w/2);const my=B.top+B.h/2;cam.y=clamp(cam.y,my-H0/2+h/2,my+H0/2-h/2)}
+ vb=[cam.x-w/2,cam.y-h/2,w,h];setVB()}
+function camReset(){const B=bounds();cam={x:885,y:B.top+B.h/2,h:B.h,z:1};camApply()}
+/* no celular o mundo se repete pros lados, como um globo */
+function setLoop(){if(LOOP)return;LOOP=true;
+ [-PER,PER].forEach(x=>{const u=el("use",{href:"#world",x});svg.insertBefore(u,world)});
+ document.body.classList.add("loop");world.querySelectorAll(".stub").forEach(e=>e.style.display="none");world.querySelector(".joined").style.display="";camReset()}
+const pts=new Map();let moved=false,dist=0,start=null;
+function zoom(f){if(LOOP)cam.h*=f;else cam.z/=f;camApply()}
+wrap.addEventListener("pointerdown",e=>{if(e.target.id=="bCenter")return;if(!pts.size){moved=false;start=[e.clientX,e.clientY]}pts.set(e.pointerId,[e.clientX,e.clientY]);dist=0});
 addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;const r=svg.getBoundingClientRect(),k=Math.max(vb[2]/r.width,vb[3]/r.height);
  if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)moved=true;
  pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pts.size==1&&moved){vb[0]-=(e.clientX-p[0])*k;vb[1]-=(e.clientY-p[1])*k;setVB()}
- if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(dist)zoom(dist/d);dist=d;moved=true}});
+ if(pts.size==1&&moved){cam.x-=(e.clientX-p[0])*k;cam.y-=(e.clientY-p[1])*k;camApply()}
+ if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(dist&&d)zoom(dist/d);dist=d;moved=true}});
 ["pointerup","pointercancel"].forEach(n=>addEventListener(n,e=>{pts.delete(e.pointerId);dist=0}));
-function zoom(f){const w=Math.min(2200,Math.max(400,vb[2]*f));f=w/vb[2];vb[0]+=vb[2]*(1-f)/2;vb[1]+=vb[3]*(1-f)/2;vb[2]*=f;vb[3]*=f;setVB()}
 wrap.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY>0?1.1:.9)},{passive:false});
+/* toque pela posicao: vale tambem nas copias do mundo */
+TG.forEach(g=>g.onclick=null);
+svg.addEventListener("click",e=>{if(moved)return;const m=svg.getScreenCTM();if(!m)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+ for(const dx of[0,PER,-PER]){const pt=svg.createSVGPoint();pt.x=q.x+dx;pt.y=q.y;const i=TG.findIndex(g=>g.lastChild.isPointInFill(pt));if(i>=0)return tap(i)}});
+new ResizeObserver(()=>camApply()).observe(wrap);
+
 /* ---------- regras ---------- */
 const P=()=>G.pl[G.turn],owned=p=>ID.map((_,i)=>i).filter(i=>G.own[i]==p);
 const has=(p,c)=>ID.every((_,i)=>contOf[i]!=c||G.own[i]==p);
@@ -296,19 +338,20 @@ function human(e){const c=e&&e.code||"";
  return(e&&e.message)||"Algo deu errado."}
 const mail=u=>u.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g,"")+"@conquistadores.jogo";
 /* ---------- ajustes deste aparelho ---------- */
-let CFG={tema:"escuro",letra:"m",som:true,anim:true,vel:2000,tempo:0,ajuda:true};
+let CFG={tema:"escuro",letra:"m",som:true,anim:true,vel:2000,tempo:0,ajuda:true,segue:true};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem("conqcfg")||"{}"))}catch(e){}
 function applyCfg(){document.body.classList.toggle("claro",CFG.tema=="claro");document.body.dataset.letra=CFG.letra;sound=CFG.som;$("bSound").textContent=sound?"🔊":"🔇";
  try{localStorage.setItem("conqcfg",JSON.stringify(CFG))}catch(e){}}
 function settings(){
  const sel_=(id,l,o)=>`<label class="row">${l}<select id="${id}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`;
  const f=[["tema","Tema",[["escuro","Escuro"],["claro","Claro"]]],["letra","Letra",[["p","Pequena"],["m","Média"],["g","Grande"]]],["som","Som",[[1,"Ligado"],[0,"Desligado"]]],["anim","Animação dos dados",[[1,"Ligada"],[0,"Desligada"]]],["ajuda","Modo ajuda",[[1,"Ligado"],[0,"Desligado"]]]];
+ if(role=="player")f.push(["segue","Mapa segue os ataques",[[1,"Ligado"],[0,"Desligado"]]]);
  if(role=="master")f.push(["vel","Velocidade dos bots",[[2000,"Normal (2 s)"],[1000,"Rápida (1 s)"],[3000,"Calma (3 s)"]]],["tempo","Tempo por jogada",[[0,"Sem limite"],[120,"2 min"],[180,"3 min"]]]);
  modal0("<h2>Configurações</h2>"+f.map(x=>sel_(...x)).join(""),[["Pronto",close,1]]);
- f.forEach(([k])=>{const e=$(k);e.value=typeof CFG[k]=="boolean"?+CFG[k]:CFG[k];e.onchange=()=>{CFG[k]=k=="tema"||k=="letra"?e.value:k=="som"||k=="anim"||k=="ajuda"?e.value=="1":+e.value;applyCfg();if(view)helpPanel(view)}})}
+ f.forEach(([k])=>{const e=$(k);e.value=typeof CFG[k]=="boolean"?+CFG[k]:CFG[k];e.onchange=()=>{CFG[k]=k=="tema"||k=="letra"?e.value:k=="som"||k=="anim"||k=="ajuda"||k=="segue"?e.value=="1":+e.value;applyCfg();if(view)helpPanel(view)}})}
 /* ---------- telas cheias ---------- */
 function art(){return`<svg class="art" viewBox="-50 0 1870 930" preserveAspectRatio="xMidYMid slice">${ID.map((k,i)=>`<path d="${MAP.P[k]}" fill="${CONT[contOf[i]][1]}"/>`).join("")}</svg>`}
-function screen_(html,btns){const h=$("home");h.hidden=false;h.innerHTML=art()+`<div class="hbox"><div class="compass">✦</div><h1>Conquistadores</h1><div class="sub">O mundo é de quem ousa · 2.0</div>${html}<p id="err"></p><div class="hbtns"></div></div>`;
+function screen_(html,btns){const h=$("home");h.hidden=false;h.innerHTML=art()+`<div class="hbox"><div class="compass">✦</div><h1>Conquistadores</h1><div class="sub">O mundo é de quem ousa · 2.1</div>${html}<p id="err"></p><div class="hbtns"></div></div>`;
  const r=h.querySelector(".hbtns");btns.forEach(([t,f,p])=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;if(p)b.className="p";r.appendChild(b)})}
 async function boot(){
  screen_("<p>Conectando…</p>",[]);
@@ -316,7 +359,7 @@ async function boot(){
   if(!db){firebase.initializeApp(FB);db=firebase.database();await firebase.auth().setPersistence("local")}
   const u=await new Promise(ok=>{const off=firebase.auth().onAuthStateChanged(u=>{setTimeout(()=>off());ok(u)})});
   master=(await ref("master").get()).val();
-  if(!u)return login();
+  if(!u||u.isAnonymous)return login();
   await enter(u.uid);
  }catch(e){screen_("",[["Tentar de novo",()=>location.reload(),1],["Configurações",settings]]);say2(human(e))}}
 function login(creating){
@@ -381,9 +424,9 @@ function schedule(){if(role!="master"||pushing||!G||!inGame)return;pushing=true;
 function push(){
  let box=null;
  if(!$("ov").hidden&&remote()&&$("box").innerHTML.includes("Ataque")){const c=$("box").cloneNode(true),row=c.lastElementChild;const b=[...row.children].map(x=>x.textContent);row.remove();box={h:c.innerHTML,b}}
- const pub={own:G.own,arm:G.arm,turn:G.turn,round:G.round,phase:G.phase,over:G.over,sel,dest,log:G.log,roll,pl:G.pl.map(p=>({name:p.name,col:p.col,bot:p.bot})),clock:$("clock").textContent,hl:TG.map((g,i)=>g.classList.contains("viz")?i:-1).filter(i=>i>=0),msg:$("msg").textContent};
+ const pub={own:G.own,arm:G.arm,turn:G.turn,round:G.round,phase:G.phase,over:G.over,sel,dest,log:G.log,roll,pl:G.pl.map(p=>({name:p.name,col:p.col,bot:p.bot})),air:G.airfx||null,clock:$("clock").textContent,hl:TG.map((g,i)=>g.classList.contains("viz")?i:-1).filter(i=>i>=0),msg:$("msg").textContent};
  G.pl.forEach((p,i)=>{if(!p.uid)return;const mine=i==G.turn&&remote();
-  ref("views/"+p.uid).set(JSON.stringify({pub,me:{i,obj:objText(p.obj),planes:p.planes||0,why:p.why||"",note:p.note||null,got:!!(mine&&G.got),trio:!!findSet(p.cards),news:(G.feed||[]).filter(f=>f.n>(p.seen||0)&&f.who!=i).slice(-5).map(f=>f.t),cards:p.cards,canTrade:mine&&G.phase=="reforco"},acts:mine?[...$("acts").children].map(x=>x.textContent):[],box:mine?box:null})).catch(e=>say(human(e)))})}
+  ref("views/"+p.uid).set(JSON.stringify({pub,me:{i,obj:objText(p.obj),planes:p.planes||0,flown:mine?p.flown||0:0,next:[armyValue(p),planeValue(p)],why:p.why||"",note:p.note||null,got:!!(mine&&G.got),trio:!!findSet(p.cards),news:(G.feed||[]).filter(f=>f.n>(p.seen||0)&&f.who!=i).map(f=>({t:f.t,lost:f.lost===i})),cards:p.cards,canTrade:mine&&G.phase=="reforco"},acts:mine?[...$("acts").children].map(x=>[x.textContent,x.className]):[],box:mine?box:null})).catch(e=>say(human(e)))})}
 const draw0=draw,modal0=modal,close0=close,tap0=tap;
 draw=function(){draw0();if(role=="master"&&G){$("bObj").hidden=$("bCards").hidden=true;const h=remote();$("acts").hidden=h;if(h)$("msg").textContent=`📱 ${P().name} joga pelo celular`+(G.phase=="reforco"?` · reforços: ${G.left}`:"");}schedule()};
 modal=function(h,b){modal0(h,b);schedule()};
@@ -403,7 +446,7 @@ function onAct(uid,a){
  else if(a.k=="btn"){const b=$("acts").children[a.i];if(b&&b.textContent===a.t)b.click()}
  else if(a.k=="trade"&&G.phase=="reforco"&&Array.isArray(a.c)&&new Set(a.c).size==3&&a.c.every(x=>P().cards[x])&&validSet(a.c.map(x=>P().cards[x])))trade(a.c,!!a.air);
  schedule()}
-function gameMenu(){modal0("<h3>Menu</h3><p>A partida fica salva neste tablet.</p>",[["Continuar",close,1],["📖 Regras",rules],["Ver o mapa inteiro",()=>{vb=[-50,0,1870,930];setVB();close()}],["Configurações",settings],
+function gameMenu(){modal0("<h3>Menu</h3><p>A partida fica salva neste tablet.</p>",[["Continuar",close,1],["📖 Regras",rules],["Ver o mapa inteiro",()=>{camReset();close()}],["Configurações",settings],
  ...(G&&remote()?[["Passar a vez de "+P().name,()=>{close0();timeUp()}]]:[]),["Tela de início",home],["Encerrar partida",()=>modal0("<h3>Encerrar e apagar esta partida?</h3>",[["Sim, encerrar",()=>{inGame=false;try{localStorage.removeItem("conq20")}catch(e){}ref("views").remove();home()},1],["Não",close]])]])}
 /* ---------- celular ---------- */
 const send=a=>ref("acts/"+UID).push(a).catch(e=>say(human(e)));
@@ -417,14 +460,14 @@ function render(v){
  $("bObj").hidden=$("bCards").hidden=false;$("clock").textContent=p.clock;
  $("who").textContent=`${COL[mine.col][2]} ${mine.name} · ${my?"TUA VEZ":"vez de "+G.pl[p.turn].name}`;$("who").style.borderBottom="4px solid "+COL[mine.col][1];
  const a=$("acts");a.hidden=false;a.innerHTML="";
- v.acts.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.className="p";b.onclick=()=>send({k:"btn",i,t});a.appendChild(b)});
+ v.acts.forEach(([t,cls],i)=>{const b=document.createElement("button");b.textContent=t;b.className=cls;b.onclick=()=>send({k:"btn",i,t});a.appendChild(b)});
  $("msg").textContent=p.over!=null?`🏆 ${G.pl[p.over].name} venceu!`:my?p.msg:`Vez de ${G.pl[p.turn].name}…`;
  if(p.roll&&p.roll.id!=lastRoll){if(lastRoll||my)showDice(p.roll);lastRoll=p.roll.id}
  const key=JSON.stringify(v.box);
  if(v.box){if(key!=shown)modal0(v.box.h,v.box.b.map((t,i)=>[t,()=>{close0();send({k:"box",i})},1]))}
  else if(shown!="null")close0();
  shown=key;
- if(typeof p.hl!="undefined")TG.forEach((g,i)=>g.classList.toggle("viz",p.hl.includes(i)));extras(v)}
+ if(typeof p.hl!="undefined")TG.forEach((g,i)=>g.classList.toggle("viz",p.hl.includes(i)));extras(v);phone21(v)}
 let myCards=function(){const c=view.me.cards,pick=new Set();
  modal0(`<h3>Tuas cartas</h3><p>Troca 3 iguais ou 3 diferentes (★ é coringa), na tua fase de reforço.</p><div class="row" id="cl"></div>`,[["Trocar",()=>{const ids=[...pick];if(view.me.canTrade&&validSet(ids.map(i=>c[i]))){send({k:"trade",c:ids});close0()}},1],["Fechar",close0]]);
  c.forEach((x,i)=>{const d=document.createElement("div");d.className="card";d.textContent=["⚔️","🐎","⛵","★"][x.s]+" "+(x.t<0?"Coringa":NAMES[x.t]);d.onclick=()=>{d.classList.toggle("on")?pick.add(i):pick.delete(i)};$("cl").appendChild(d)});
@@ -449,13 +492,12 @@ $("bInst").onclick=()=>{if(inst)inst.prompt();inst=null;$("bInst").hidden=true};
 $("bFast").hidden=false;
 /* ===== 2.0: aviões, regras, tutorial, ajuda, cartas ===== */
 const AIRF=["alasca","eualeste","brasil","britanicas","leste","nilo","china","australia"].map(ix);
-const MAXAIR=5;
-AIRF.forEach(i=>{const[x,y]=MAP.C[ID[i]];const t=el("text",{x:x+21,y:y-3,class:"af"});t.textContent="✈"});
+const MAXAIR=10;
 const enemy=i=>G.own[i]!=G.turn;
 const inRange=t=>enemy(t)&&[...ADJ[t]].some(x=>G.own[x]==G.turn||[...ADJ[x]].some(y=>G.own[y]==G.turn));
 const d6=()=>1+rnd(6);
 function note(i,t){const p=G.pl[i];p.note={id:Date.now()+Math.random(),t}}
-function feed(t){G.feed=G.feed||[];G.seq=(G.seq||0)+1;G.feed.push({n:G.seq,who:G.turn,t});G.feed=G.feed.slice(-30)}
+function feed(t,x){G.feed=G.feed||[];G.seq=(G.seq||0)+1;G.feed.push({n:G.seq,who:G.turn,t,...x});G.feed=G.feed.slice(-150)}
 function bomb(t,n){const p=P();n=Math.min(n,p.planes-p.flown,3);if(n<1||!inRange(t))return;
  const aa=d6(),down=aa>=5?1:0,A=Array.from({length:n-down},d6),hit=Math.min(G.arm[t]-1,A.filter(x=>x>=4).length);
  p.planes-=down;p.flown+=n-down;G.arm[t]-=hit;
@@ -476,7 +518,7 @@ endTurn=function(){if(G.over!=null)return;const i=G.turn,p=P(),before=p.cards.le
  if(G.got&&before>=5)note(i,"Mão cheia: não veio carta nova. Troca um trio.");
  endTurn0();if(p.cards.length>before){note(i,"🃏 Ganhaste uma carta!"+(findSet(p.cards)?" E já tens um trio pra trocar.":""));save();draw()}};
 const place0=place;place=function(t,n){place0(t,n)};
-const fight1=fight;fight=function(a,d){const loser=G.own[d],r=fight1(a,d);if(r.won)feed(`${P().name} tomou ${NAMES[d]} de ${G.pl[loser].name}`);return r};
+const fight1=fight;fight=function(a,d){const loser=G.own[d],r=fight1(a,d);if(r.won)feed(`${P().name} tomou ${NAMES[d]} de ${G.pl[loser].name}`,{lost:loser});return r};
 /* troca: exercitos ou avioes */
 const trade0=trade;
 trade=function(ids,asAir){const p=P();
@@ -488,7 +530,7 @@ trade=function(ids,asAir){const p=P();
 /* toques nas fases aereas */
 const tapRules=tap0;
 function tapGame(i){
- if(G.phase=="bombardeio"){dest=inRange(i)?i:null;draw();return}
+ if(G.phase=="bombardeio"){if(G.own[i]==G.turn){G.phase="ataque";sel=G.arm[i]>1?i:null;dest=null;draw();save();return}dest=inRange(i)?i:null;draw();return}
  if(G.phase=="transporte"){if(G.own[i]!=G.turn)return;if(sel==null||G.arm[sel]<2)sel=i;else if(i!=sel){air(sel,i);G.phase="desloca";sel=null;save()}draw();return}
  tapRules(i)}
 const drawNet=draw;
@@ -497,15 +539,21 @@ draw=function(){drawNet();if(!G||!G.pl)return;const p=P();
  if(p.bot||G.over!=null)return;
  const a=$("acts"),btn=(t,f,c)=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;if(c)b.className="p";a.appendChild(b)};
  const free=(p.planes||0)-(p.flown||0),go=ph=>()=>{G.phase=ph;sel=dest=null;draw();save()};
- if(G.phase=="ataque"&&free>0)btn("✈ Bombardear",go("bombardeio"));
- if(G.phase=="bombardeio"){a.innerHTML="";ID.forEach((_,i)=>TG[i].classList.toggle("viz",inRange(i)));
-  $("msg").textContent=dest==null?"Bombardeio: toca num alvo aceso (até 2 de distância).":`Alvo: ${NAMES[dest]}. Quantos aviões?`;
-  if(dest!=null&&G.arm[dest]>1)for(let n=1;n<=Math.min(3,free);n++)btn(`✈ Mandar ${n}`,()=>{bomb(dest,n);if(p.planes-p.flown<1){G.phase="ataque";dest=null}draw();save()},1);
-  btn("Voltar ao ataque",go("ataque"))}
+ const fighting=G.round>1&&((G.phase=="reforco"&&!G.left)||G.phase=="ataque"||G.phase=="bombardeio");
+ if(fighting){
+  if(G.phase=="bombardeio"){TG.forEach((g,i)=>g.classList.toggle("viz",inRange(i)));
+   $("msg").textContent=free<1?"Sem avião disponível.":dest==null?"Bombardeio: toca num alvo com mira (até 2 de distância).":`Alvo: ${NAMES[dest]}. Quantos aviões?`}
+  const keep=[...a.children].filter(x=>G.phase=="ataque"&&x.textContent!="Deslocar tropas");a.innerHTML="";
+  const tab=(t,on,f)=>{btn(t,f,on)};
+  tab("⚔️ Atacar",G.phase=="ataque",go("ataque"));
+  if(free>0)tab(`✈ Bombardear (${free})`,G.phase=="bombardeio",go("bombardeio"));
+  keep.forEach(x=>a.appendChild(x));
+  if(G.phase=="bombardeio"&&dest!=null&&G.arm[dest]>1)for(let n=1;n<=Math.min(5,free);n++)btn(`✈ ${n}`,()=>{bomb(dest,n);if(p.planes-p.flown<1){G.phase="ataque";dest=null}draw();save()},1);
+  if(G.phase!="reforco")btn("Deslocar tropas",()=>{G.phase="desloca";sel=dest=null;draw();save()})}
  if(G.phase=="desloca"&&free>0&&!G.moved)btn("✈ Transporte aéreo",go("transporte"));
  if(G.phase=="transporte"){a.innerHTML="";TG.forEach((g,i)=>g.classList.toggle("viz",sel!=null&&i!=sel&&G.own[i]==G.turn));
   $("msg").textContent=sel==null?"Avião: de onde saem as tropas (até 3)?":`De ${NAMES[sel]} para qual território teu?`;btn("Voltar",go("desloca"))}
- schedule()};
+ decor();schedule()};
 /* bots com avioes */
 const botTurn0=botTurn;
 botTurn=async function(){const g=G,p=P();
@@ -527,17 +575,17 @@ myCards=function(){const c=view.me.cards,pick=new Set();
 /* ---------- regras e tutorial ---------- */
 const RULES=[
 ["🎯 Objetivo","Cada um tem um objetivo secreto (botão Objetivo). Quem cumprir o seu vence. Exemplo: dominar dois continentes, ou 24 territórios."],
-["🔁 A tua vez","1) Reforçar. 2) Bombardear e atacar. 3) Deslocar. Na primeira rodada ninguém ataca."],
+["🔁 A tua vez","1) Reforçar. 2) Atacar e bombardear, na ordem que quiser. 3) Deslocar. Na primeira rodada ninguém ataca."],
 ["🪖 Reforços","Metade dos teus territórios (mínimo 3), mais o bônus de cada continente inteiro: Ásia 7, América do Norte 5, Europa 5, África 4, América do Sul 2, Oceania 2. Exemplo: 14 territórios e a América do Sul inteira = 7 + 2 = 9."],
 ["🎲 Ataque","Ataca um vizinho com um território de 2 ou mais exércitos. Um sempre fica em casa. Até 3 dados de cada lado; compara o maior com o maior. Empate é da defesa. Zerou o defensor, o território é teu."],
-["✈ Aviões","Há 8 aeródromos (✈ no mapa). Cada um teu dá 1 avião por vez, até 5 guardados. Cada avião voa uma vez por vez."],
-["💣 Bombardeio","Alvo a até 2 territórios de um teu, com até 3 aviões por ataque. A antiaérea rola 1 dado: 5 ou 6 derruba um avião. Cada avião que passa rola 1 dado: 4 a 6 destrói 1 exército. O bombardeio nunca zera o território."],
+["✈ Aviões","Há 8 aeródromos (✈ no mapa). Cada um teu dá 1 avião por vez, até 10 guardados. Cada avião voa uma vez por vez. O hangar no celular mostra os teus."],
+["💣 Bombardeio","Alvo a até 2 territórios de um teu, com até 5 aviões por bombardeio. A antiaérea rola 1 dado contra 1 a 3 aviões e 2 dados contra 4 ou 5: cada 5 ou 6 derruba um avião. Cada avião que passa rola 1 dado: 4 a 6 destrói 1 exército. O bombardeio nunca zera o território."],
 ["🚁 Transporte aéreo","Uma vez por vez, no deslocamento: um avião leva até 3 exércitos para qualquer território teu."],
 ["🚚 Deslocamento","Move exércitos entre territórios vizinhos teus, um por toque. Depois, encerra a vez."],
-["🃏 Cartas","Conquistou ao menos um território na vez? Ganha 1 carta (máximo 5). Troca 3 iguais ou 3 diferentes por exércitos (4, 6, 8, 10, 12, 15, depois +5) ou por aviões (2 na primeira troca da mesa, subindo 1 a cada troca). Se a carta é de um território teu, ele ganha 2 exércitos."],
+["🃏 Cartas","Conquistou ao menos um território na vez? Ganha 1 carta (máximo 5). Troca 3 iguais ou 3 diferentes por exércitos (4, 6, 8, 10, 12, 15, 20, 25 e no máximo 30) ou por aviões (2 na primeira, subindo 1 a cada troca). A contagem das trocas é de cada jogador. Se a carta é de um território teu, ele ganha 2 exércitos."],
 ["⏱ Tempo","Se a partida tiver tempo e ele acabar, os reforços que faltam são distribuídos e a vez passa."]];
 function rules(){modal0("<h2>📖 Regras</h2>"+RULES.map(([t,x])=>`<details><summary>${t}</summary><p>${x}</p></details>`).join(""),[["Ver tutorial",()=>tutorial(0)],["Fechar",close,1]])}
-const TUT=[["🎯 Teu objetivo","Toca em Objetivo pra ver a tua missão. Só tu enxergas."],["🪖 Reforça","Na tua vez, toca nos teus territórios pra colocar os exércitos."],["⚔️ Ataca","Toca no teu território, depois num vizinho aceso, e em Atacar."],["✈ Usa o céu","Quem tem aeródromo ganha aviões. Bombardeia antes de invadir."],["🃏 Junta cartas","Conquista pelo menos um território por vez pra ganhar carta."]];
+const TUT=[["🎯 Teu objetivo","Toca em Objetivo pra ver a tua missão. Só tu enxergas."],["🪖 Reforça","Na tua vez, toca nos teus territórios pra colocar os exércitos."],["⚔️ Ataca","Toca no teu território, depois num vizinho aceso, e em Atacar."],["✈ Usa o céu","Quem tem aeródromo ganha aviões. Bombardeia antes, durante ou depois dos ataques."],["🃏 Junta cartas","Conquista pelo menos um território por vez pra ganhar carta."]];
 function tutorial(k){const[t,x]=TUT[k];modal0(`<h2>${t}</h2><p>${x}</p><p>${k+1} de ${TUT.length}</p>`,[[k<TUT.length-1?"Próximo":"Entendi",()=>k<TUT.length-1?tutorial(k+1):close0(),1],...(k<TUT.length-1?[["Pular",close0]]:[])])}
 function firstTime(){try{if(localStorage.getItem("conqtut"))return;localStorage.setItem("conqtut","1")}catch(e){}tutorial(0)}
 /* ---------- painel de ajuda no celular ---------- */
@@ -547,10 +595,134 @@ function helpPanel(v){const h=$("help");if(!v||!CFG.ajuda){h.hidden=true;return}
  if(my){if(p.phase=="reforco"){t.push(m.why);if(m.trio)t.push("🃏 Tens um trio: toca em Cartas.")}
   else if(p.phase=="ataque")t.push(m.got?"Carta garantida nesta vez. Ataca mais ou vai deslocar.":"Conquista ao menos um território pra ganhar carta.");
   else if(p.phase=="desloca")t.push("Reforça tua fronteira e encerra a vez.");
-  if(p.phase=="reforco"&&m.news.length)t.push("Enquanto esperavas: "+m.news.join(" · "))}
+  }
  h.hidden=!t.length;h.innerHTML=t.map(x=>`<div>${esc(x)}</div>`).join("")}
 function extras(v){$("who").textContent+=` · ✈ ${v.me.planes}`;helpPanel(v);
  if(v.me.note&&v.me.note.id!=lastNote){lastNote=v.me.note.id;const t=$("flash");t.textContent=v.me.note.t;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,5000)}}
+
+
+/* ===== 2.1 ===== */
+const VALUES=[4,6,8,10,12,15,20,25,30];
+const armyValue=p=>VALUES[Math.min(p.trades||0,VALUES.length-1)];
+const planeValue=p=>Math.min(MAXAIR,2+(p.trades||0));
+trade=function(ids,asAir){const p=P();
+ if(asAir===undefined&&p.bot)asAir=p.planes<3&&(p.trades||0)<3;
+ if(asAir&&p.planes>=MAXAIR){if(!p.bot)return;asAir=false}
+ const c=ids.map(i=>p.cards[i]),n=asAir?Math.min(MAXAIR-p.planes,planeValue(p)):armyValue(p);
+ p.trades=(p.trades||0)+1;if(asAir)p.planes+=n;else G.left+=n;
+ c.forEach(x=>{if(x.t>=0&&G.own[x.t]==G.turn)G.arm[x.t]+=2;G.disc.push(x)});p.cards=p.cards.filter((_,i)=>!ids.includes(i));
+ const t=`${p.name} trocou cartas: +${n} ${asAir?"aviões":"exércitos"}`;say(t);feed(t);save();draw()};
+/* ---------- aviões no mapa ---------- */
+const PLANE="M0,-10 L2,-4 L10,1 L10,3.5 L2,1.5 L1.5,6 L4.5,8.5 L4.5,10 L0,9 L-4.5,10 L-4.5,8.5 L-1.5,6 L-2,1.5 L-10,3.5 L-10,1 L-2,-4 Z";
+const badges=AIRF.map(i=>{const[x,y]=MAP.C[ID[i]],g=el("g",{class:"badge",transform:`translate(${x+27},${y-9})`},world);
+ const c=el("circle",{r:14},g),d=el("path",{d:PLANE},g);return{i,c,d}});
+const sights=ID.map(k=>{const[x,y]=MAP.C[k],g=el("g",{class:"sight",transform:`translate(${x},${y})`},world);
+ el("circle",{r:28},g);el("path",{d:"M0,-38 V-20 M0,20 V38 M-38,0 H-20 M20,0 H38"},g);g.style.display="none";return g});
+const gap=(a,b)=>{const[x,y]=MAP.C[ID[a]],[u,v]=MAP.C[ID[b]];let dx=u-x;if(Math.abs(dx)>PER/2)dx-=Math.sign(dx)*PER;return Math.hypot(dx,v-y)};
+const nearest=(l,t)=>l.slice().sort((a,b)=>gap(a,t)-gap(b,t))[0];
+const baseFor=t=>{const mine=AIRF.filter(i=>G.own[i]==G.turn);return nearest(mine.length?mine:owned(G.turn),t)};
+let lastFx=0;
+function fly(f){if(!f||f.id==lastFx)return;lastFx=f.id;if(!CFG.anim)return;
+ const[x,y]=MAP.C[ID[f.from]],[u,v]=MAP.C[ID[f.to]];let dx=u-x;if(Math.abs(dx)>PER/2)dx-=Math.sign(dx)*PER;const dy=v-y,ang=Math.atan2(dy,dx)*180/Math.PI+90;
+ const len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,col=COL[f.col][1];
+ const l=Array.from({length:f.n},(_,k)=>{const g=el("g",{class:"flying"},world);el("path",{d:PLANE,fill:col},g);return{g,off:(k-(f.n-1)/2)*22,hit:k<f.down,delay:k*90}});
+ const t0=performance.now(),T=1400;
+ const step=now=>{let live=false;l.forEach(p=>{if(p.done)return;live=true;const k=clamp((now-t0-p.delay)/T,0,1),arc=Math.sin(Math.PI*k)*p.off;
+   const px=((x+dx*k+nx*arc)%PER+PER)%PER,py=y+dy*k+ny*arc;p.g.setAttribute("transform",`translate(${px},${py}) rotate(${ang}) scale(1.7)`);
+   if(p.hit&&k>.72){p.done=true;p.g.innerHTML="";p.g.setAttribute("transform",`translate(${px},${py})`);p.g.classList.add("smoke");[[0,0,13],[9,-8,9],[-10,-5,8]].forEach(([a,b,r])=>el("circle",{cx:a,cy:b,r},p.g));setTimeout(()=>p.g.remove(),1400)}
+   else if(k>=1){p.done=true;p.g.remove()}});if(live)requestAnimationFrame(step)};
+ requestAnimationFrame(step)}
+function fx(from,to,n,down){G.airfx={id:Date.now()+Math.random(),from,to,n,down,col:P().col};fly(G.airfx)}
+bomb=function(t,n){const p=P();n=Math.min(n,p.planes-p.flown,5);if(n<1||!inRange(t))return;
+ const from=baseFor(t),aa=Array.from({length:n>=4?2:1},d6),down=aa.filter(x=>x>=5).length,A=Array.from({length:n-down},d6),hit=Math.min(G.arm[t]-1,A.filter(x=>x>=4).length),who=G.own[t];
+ p.planes-=down;p.flown+=n-down;G.arm[t]-=hit;
+ const txt=`✈ ${NAMES[t]}: ${down?`antiaérea derrubou ${down}, `:""}${hit} exército(s) destruído(s)`;
+ say(`${p.name} · ${txt} (antiaérea ${aa.join(" e ")})`);feed(say.last,{lost:hit?who:null});fx(from,t,n,down);
+ roll={id:Date.now()+Math.random(),A,D:aa,t:"✈ Bombardeio em "+NAMES[t]+(down?` · ${down} abatido(s)`:"")};showDice(roll);beep(150,.3)};
+const air0=air;
+air=function(a,b){const before=G.moved;air0(a,b);if(!before&&G.moved)fx(a,b,1,0)};
+/* ---------- enfeites do mapa e placar ---------- */
+function decor(){if(!G||!G.pl)return;
+ badges.forEach(({i,c,d})=>{const col=G.pl[G.own[i]].col;c.setAttribute("fill",COL[col][1]);d.setAttribute("fill",col==3?"#000":"#fff")});
+ sights.forEach((g,i)=>g.style.display=G.phase=="bombardeio"&&TG[i].classList.contains("viz")?"":"none");
+ const s=$("score");s.hidden=role!="master";if(s.hidden)return;
+ s.innerHTML=G.pl.map((p,i)=>{const m=owned(i);return`<div class="chip${i==G.turn?" on":""}${m.length?"":" out"}" style="border-color:${COL[p.col][1]}"><b>${COL[p.col][2]} ${esc(p.name)}</b><span>🗺 ${m.length}</span><span>🪖 ${m.reduce((n,t)=>n+G.arm[t],0)}</span><span>🃏 ${p.cards.length}</span><span>✈ ${p.planes||0}</span></div>`}).join("")}
+const home0=home;home=function(){$("score").hidden=true;home0()};setup=home;
+/* ---------- celular: hangar, aviso de vez, resumo ---------- */
+let lastTurn="",lastSeen="",centered=false;
+function lookAt(i){if(!CFG.segue||pts.size)return;const[x,y]=MAP.C[ID[i]];const sx=cam.x,sy=cam.y;let dx=x-sx;dx=((dx+PER/2)%PER+PER)%PER-PER/2;const dy=y-sy,t0=performance.now();
+ const step=now=>{const k=clamp((now-t0)/500,0,1),e=k*(2-k);if(pts.size)return;cam.x=sx+dx*e;cam.y=sy+dy*e;camApply();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function centerMine(){const B=bounds(),m=view?owned(view.me.i):[];let s=0,c=0;m.forEach(i=>{const a=MAP.C[ID[i]][0]/PER*2*Math.PI;s+=Math.sin(a);c+=Math.cos(a)});
+ cam={x:m.length?Math.atan2(s,c)/(2*Math.PI)*PER:885,y:B.top+B.h/2,h:B.h,z:1};camApply()}
+function summary(){const v=view;if(!v)return;const n=v.me.news,lost=n.filter(x=>x.lost),other=n.filter(x=>!x.lost);
+ const li=l=>`<ul class="news">${l.map(x=>`<li>${esc(x.t)}</li>`).join("")}</ul>`;
+ modal0(`<h2>Tua vez, ${esc(v.pub.pl[v.me.i].name)}!</h2>${lost.length?`<div class="lost"><h3>Tu perdeu</h3>${li(lost)}</div>`:""}${other.length?`<h3>Enquanto esperavas</h3>${li(other)}`:""}${n.length?"":"<p>Nada de novo no front.</p>"}<p>${esc(v.me.why)}</p>`,[["Bora!",close0,1]])}
+function phone21(v){setLoop();const p=v.pub,my=v.me.i==p.turn&&p.over==null;
+ decor();
+ const left=my&&p.phase=="reforco"&&/reforços: (\d+)/.exec(p.msg);if(left)$("msg").textContent=+left[1]?`Reforços: ${left[1]}. Toca num território teu.`:"Reforços colocados.";
+ const h=$("hangar"),total=v.me.planes,free=total-(v.me.flown||0);h.hidden=false;
+ h.innerHTML=`<span>Hangar</span>${Array.from({length:MAXAIR},(_,i)=>`<svg viewBox="-12 -12 24 24" class="${i<free?"lit":i<total?"used":""}"><path d="${PLANE}"/></svg>`).join("")}<button id="bSum">📜</button>`;
+ $("bSum").onclick=summary;
+ $("leg").hidden=false;if(!$("leg").innerHTML)$("leg").innerHTML=CONT.map(c=>`<span class="leg"><i style="background:${c[1]}"></i>${c[0]} +${c[2]}</span>`).join("");
+ if(!centered){centered=true;centerMine()}
+ fly(p.air);
+ const seen=JSON.stringify([p.air&&p.air.id,p.roll&&p.roll.id]);
+ if(seen!=lastSeen){if(lastSeen){if(p.air&&!lastSeen.includes(String(p.air.id)))lookAt(p.air.to);else if(p.roll){const to=NAMES.indexOf(String(p.roll.t).split(" → ")[1]);if(to>=0)lookAt(to)}}lastSeen=seen}
+ const k=p.round+"-"+p.turn;
+ if(my&&k!=lastTurn){lastTurn=k;beep(660,.15);setTimeout(()=>beep(990,.25),180);try{navigator.vibrate&&navigator.vibrate([250,100,250])}catch(e){}if(!v.box)summary()}
+ if(!my)lastTurn=""}
+const waiting0=waiting;waiting=function(){centered=false;lastTurn=lastSeen="";$("hangar").hidden=$("leg").hidden=true;waiting0()};
+$("bCenter").onclick=()=>role=="player"?centerMine():camReset();
+const cards0=myCards;myCards=function(){cards0();const[a,b]=view.me.next||[];const h=$("box").querySelector("p");if(a&&h)h.textContent+=` Tua próxima troca vale ${a} exércitos ou até ${b} aviões.`};
+/* ---------- bots por nivel ---------- */
+const CT=CONT.map((c,i)=>ID.map((_,t)=>t).filter(t=>contOf[t]==i));
+botTurn=async function(){
+ const g=G,me=G.turn,p=P(),L=p.level??1,live=()=>g===G&&G.over==null;
+ const pause=async()=>{do await wait();while(live()&&!$("ov").hidden);return live()};
+ const foes=t=>[...ADJ[t]].filter(x=>G.own[x]!=me),threat=t=>Math.max(0,...foes(t).map(f=>G.arm[f]));
+ const frac=c=>CT[c].filter(t=>G.own[t]==me).length/CT[c].length;
+ const breaks=t=>{const c=contOf[t],o=G.own[t];return o!=me&&CT[c].every(x=>G.own[x]==o)};
+ const want=t=>{const o=p.obj,c=contOf[t];let s=3*frac(c);if(o.c&&o.c.includes(c))s+=2;if(o.t=="kill"&&G.own[t]==o.who)s+=3;
+  if(L==2){if(breaks(t))s+=4;if(CT[c].filter(x=>G.own[x]!=me).length<=2)s+=2;s+=frac(c)*2}return s};
+ const border=()=>owned(me).filter(t=>foes(t).length);
+ const point=()=>{let best=border()[0],v=-1e9;border().forEach(t=>{const sc=Math.max(...foes(t).map(f=>want(f)*2-G.arm[f]*(L==2?.8:1)))+G.arm[t]*.4+Math.random();if(sc>v){v=sc;best=t}});return best};
+ const weak=l=>l.slice().sort((a,b)=>(G.arm[a]-threat(a))-(G.arm[b]-threat(b))||Math.random()-.5)[0];
+ let s;while(P().cards.length>=3&&(s=findSet(P().cards))){if(!await pause())return;trade(s)}
+ const put=(t,n)=>{n=Math.min(n,G.left);if(n<1||t==null)return;place(t,n);say(`${p.name} reforçou ${NAMES[t]} (+${n})`);draw()};
+ if(L==0){while(G.left>0){if(!await pause())return;const b=border();put(b[rnd(b.length)],1+rnd(Math.ceil(G.left/2)))}}
+ else if(L==1){if(!await pause())return;put(point(),Math.ceil(G.left/2));
+  if(G.left){if(!await pause())return;while(G.left>0){const t=weak(border());place(t,1)}draw()}}
+ else{
+  /* 1) defende continente que ja e dele */
+  if(!await pause())return;let budget=Math.ceil(G.left/2);
+  const mine=border().filter(t=>frac(contOf[t])==1);
+  while(budget>0&&G.left>0){const t=weak(mine);if(t==null||G.arm[t]>threat(t))break;put(t,1);budget--}
+  /* 2) vigia fronteira muito fraca */
+  let watch=Math.floor(G.left*.2);while(watch-->0&&G.left>0){const t=weak(border());if(G.arm[t]*2>threat(t))break;put(t,1)}
+  /* 3) o resto vai pro ponto de ataque */
+  if(!await pause())return;put(point(),G.left)}
+ /* aviao */
+ if(G.round>1&&p.planes-p.flown>0&&(L>0||Math.random()<.4)){
+  const pool=ID.map((_,i)=>i).filter(i=>inRange(i)&&G.arm[i]>(L==2?1:2)&&(L==0||[...ADJ[i]].some(x=>G.own[x]==me)));
+  const score=i=>G.arm[i]+(L==2?want(i):0);
+  const t=L==0?pool[rnd(pool.length)]:pool.sort((a,b)=>score(b)-score(a))[0];
+  if(t!=null){if(!await pause())return;sel=null;dest=t;bomb(t,L==0?1+rnd(2):L==1?3:Math.min(5,(G.arm[t]-1)*2));dest=null;draw();save()}}
+ if(G.round>1)for(let k=0;k<[3,25,40][L];k++){
+  const l=[];owned(me).forEach(a=>{if(G.arm[a]<2)return;foes(a).forEach(d=>{const adv=G.arm[a]-G.arm[d];
+    const go=L==0?adv>=2:G.arm[a]>=8?adv>=-G.arm[a]*.1:L==1?adv>=2||(adv>=1&&!G.got):adv>=1||(adv>=0&&G.arm[a]>2&&breaks(d));
+    if(go)l.push([a,d,adv+(L?want(d)*(L==2?1.5:1):0)+Math.random()])})});
+  if(!l.length)break;if(!await pause())return;
+  const[a,d]=L==0?l[rnd(l.length)]:l.sort((x,y)=>y[2]-x[2])[0];sel=a;dest=d;let r;
+  do r=fight(a,d);while(!r.won&&G.arm[a]>1&&G.arm[a]>=G.arm[d]);
+  if(r.won){let m=foes(a).length?Math.min(r.max,(G.arm[a]-1)/2|0):r.max;
+   if(L==2&&threat(d)>threat(a))m=r.max;m=Math.max(0,m);G.arm[a]-=m;G.arm[d]+=m}
+  draw();save();if(checkWin())return}
+ sel=dest=null;
+ if(L>0){const inner=owned(me).filter(t=>!foes(t).length&&G.arm[t]>1).sort((a,b)=>G.arm[b]-G.arm[a])[0];
+  if(inner!=null){const far=t=>{let q=[t],seen=new Set([inner,t]),n=0;while(q.length){if(q.some(x=>foes(x).length))return n;const nx=[];q.forEach(x=>ADJ[x].forEach(y=>{if(!seen.has(y)&&G.own[y]==me){seen.add(y);nx.push(y)}}));q=nx;n++}return 99};
+   const to=[...ADJ[inner]].filter(t=>G.own[t]==me).sort((a,b)=>far(a)-far(b)||(L==2?(G.arm[a]-threat(a))-(G.arm[b]-threat(b)):foes(b).length-foes(a).length))[0];
+   if(to!=null){G.arm[to]+=G.arm[inner]-1;G.arm[inner]=1}}}
+ draw();if(!await pause())return;endTurn()};
 
 applyCfg();boot();
 </script></body></html>
